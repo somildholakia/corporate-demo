@@ -5,7 +5,17 @@
     manufacturing:{label:'Manufacturing',focus:'Operating models',next:'Compare how each site manages performance and handoffs.'},
     saas:{label:'Software',focus:'Strategy & growth',next:'Choose a buyer segment and a decision metric before running the pilot.'},
     retail:{label:'Retail',focus:'Operating models',next:'Observe what changes between channels and agree one service standard.'},
-    logistics:{label:'Logistics',focus:'Digital transformation',next:'Map exception volume and escalation ownership before choosing a tool.'}
+    logistics:{label:'Logistics',focus:'Digital transformation',next:'Map exception volume and escalation ownership before choosing a tool.'},
+    professional:{label:'Professional services',focus:'Operating models',next:'Agree which decisions a usable kickoff must record, then test the format with a small delivery team.'},
+    utilities:{label:'Utilities & facilities',focus:'Operating models',next:'Sort sample requests by what can be scheduled and what needs a decision; leave live operational decisions out of the demo.'}
+  };
+  const sectorGuides={
+    manufacturing:{bring:'A sample shift log, site handoff examples, and comparable definitions for an exception.',gate:'Agree which team owns the next handoff and what a complete handoff looks like.',boundary:'Line settings, maintenance procedures, and supplier negotiations.'},
+    saas:{bring:'Fictional segment choices, channel assumptions, and the current definition of an accepted handoff.',gate:'Choose one buyer or transfer step and a measurement the team can repeat.',boundary:'Paid channel execution, personal prospect records, and promises about conversion.'},
+    retail:{bring:'Two representative journey maps and anonymized reasons a step could not be completed.',gate:'Agree the minimum shared standard before asking two channels to change.',boundary:'Customer data, operations outside the pilot, or actual refund policies.'},
+    logistics:{bring:'Examples of common exceptions, current status labels, and a handoff owner map.',gate:'Confirm one owner for each exception type before proposing a technology change.',boundary:'Live dispatch, real driver or shipment details, and vendor selection.'},
+    professional:{bring:'Two fictional kickoff templates, decision logs, and a named role for follow-up.',gate:'A new delivery team should be able to identify the owner without asking the pilot team.',boundary:'Actual client material, commercial contracts, and billable work.'},
+    utilities:{bring:'Synthetic request categories, a planning calendar, and example decision owners.',gate:'Use one priority vocabulary and be clear which requests still need a decision.',boundary:'Field procedures, operational controls, and real facility data.'},
   };
   const formats={
     diagnostic:{label:'Diagnostic',base:[2,3],outputs:['Baseline assessment','Decision memo','Prioritized opportunities']},
@@ -28,13 +38,16 @@
   const has=(object,key)=>typeof key==='string'&&Object.hasOwn(object,key);
   const selected=(name)=>[...form.querySelectorAll(`input[name="${name}"]:checked`)].map(input=>input.value);
   const writeStatus=message=>{briefStatus.textContent=message;};
-  let currentFormat='', pinned=null, confirmCase='';
+  let currentFormat='', pinned=null, confirmCase='', scopeCase='';
   function sourcePlan(){
-    return {sector:form.elements.sector.value,format:form.elements.format.value,sites:form.elements.sites.value,ready:selected('ready'),deliverables:selected('deliverables')};
+    return {sector:form.elements.sector.value,format:form.elements.format.value,sites:form.elements.sites.value,ready:selected('ready'),deliverables:selected('deliverables'),scenario:scopeCase};
   }
   function enrich(plan){
     if(!plan||!has(sectors,plan.sector)||!has(formats,plan.format)||!has(sites,plan.sites))return null;
     const sector=sectors[plan.sector],format=formats[plan.format],site=sites[plan.sites];
+    const scenario=has(caseStudies,plan.scenario)&&caseStudies[plan.scenario].sector===plan.sector?plan.scenario:'';
+    const active=scenario?caseStudies[scenario]:null;
+    const guide=sectorGuides[plan.sector];
     const ready=[...new Set(Array.isArray(plan.ready)?plan.ready.filter(key=>has(readiness,key)):[])];
     const deliverables=[...new Set(Array.isArray(plan.deliverables)?plan.deliverables.filter(item=>format.outputs.includes(item)):[])];
     const missing=Object.keys(readiness).filter(key=>!ready.includes(key));
@@ -47,9 +60,10 @@
     return {sector:plan.sector,format:plan.format,sites:plan.sites,ready,deliverables,range,outputs:deliverables,
       summary:`${sector.label} · ${format.label} · ${site.label} · ${range} (illustrative)`,
       preparation:missing.length?missing.map(key=>readiness[key]).join('; ')+'.':'Core prerequisites are in place.',
-      sectorAdvice:sector.next,milestones};
+      sectorAdvice:sector.next,milestones,scenario,caseTitle:active?.title??'',evidence:active?.evidence??guide.bring,decision:active?.gate??guide.gate};
   }
   function renderScope() {
+    if(scopeCase&&caseStudies[scopeCase]?.sector!==form.elements.sector.value)scopeCase='';
     const id=form.elements.format.value, choices=$('#scope-deliverables');
     if(currentFormat!==id){
       currentFormat=id;
@@ -61,6 +75,13 @@
     const plan=enrich(sourcePlan());
     $('#scope-range').textContent=plan.range;
     $('#scope-advice').textContent=plan.sectorAdvice+' '+plan.preparation;
+    const context=$('#scope-case-context');
+    context.hidden=!plan.caseTitle;
+    context.textContent=plan.caseTitle?'Fictional scenario: '+plan.caseTitle:'';
+    const guide=sectorGuides[plan.sector];
+    $('#scope-resource-bring').textContent=plan.evidence;
+    $('#scope-resource-gate').textContent=plan.decision;
+    $('#scope-resource-boundary').textContent=guide.boundary;
     $('#scope-milestones').replaceChildren(...plan.milestones.map(({range,label})=>{
       const li=document.createElement('li'),span=Object.assign(document.createElement('span'),{textContent:range});
       li.append(span,' '+label);return li;
@@ -113,15 +134,18 @@
     $('#contact').scrollIntoView();
   });
   $('#case-plan').addEventListener('click',()=>{
-    if(!has(sectors,activeCase))return;
-    form.elements.sector.value=activeCase;
+    const record=caseStudies[activeCase];
+    if(!record||!has(sectors,record.sector))return;
+    scopeCase=activeCase;form.elements.sector.value=record.sector;
+    if(record.preset){form.elements.format.value=record.preset.format;form.elements.sites.value=record.preset.sites;}
     renderScope();dialog.close();
     requestAnimationFrame(()=>{form.elements.sector.focus({preventScroll:true});$('#planner').scrollIntoView();});
   });
   dialog.addEventListener('close',()=>{confirmCase='';});
   $('#case-brief').addEventListener('click',()=>{
-    const preset=sampleBriefs[activeCase];
-    if(!preset)return;
+    const record=caseStudies[activeCase];
+    const preset=record?.preset??sampleBriefs[activeCase];
+    if(!record||!preset)return;
     if((readBrief().project||readBrief().outcome||attachedPlan)&&confirmCase!==activeCase){
       confirmCase=activeCase;
       $('#case-brief').textContent='Replace current brief with sample';
@@ -129,10 +153,10 @@
       return;
     }
     brief.elements.project.value=preset.project;
-    brief.elements.focus.value=sectors[activeCase].focus;
+    brief.elements.focus.value=sectors[record.sector].focus;
     brief.elements.horizon.value=preset.horizon;
     brief.elements.outcome.value=preset.outcome;
-    showPlan(enrich({sector:activeCase,format:preset.format,sites:preset.sites,ready:[],deliverables:formats[preset.format].outputs}));
+    showPlan(enrich({sector:record.sector,format:preset.format,sites:preset.sites,ready:[],deliverables:formats[preset.format].outputs,scenario:activeCase}));
     $('#brief-preview').open=true;
     writeStatus('Fictional sample loaded. Change any field before exporting.');
     dialog.close();requestAnimationFrame(()=>{brief.elements.project.focus({preventScroll:true});$('#contact').scrollIntoView();});
@@ -140,7 +164,7 @@
   $('#fill-sample').addEventListener('click',()=>showPlan(null));
   function exportPayload(){
     const value=readBrief();
-    const plan=value.plan?Object.fromEntries(['sector','format','sites','ready','deliverables'].map(key=>[key,value.plan[key]])):null;
+    const plan=value.plan?Object.fromEntries(['sector','format','sites','ready','deliverables','scenario'].map(key=>[key,value.plan[key]])):null;
     return {schema:'northline-brief-v2',project:value.project,focus:value.focus,horizon:value.horizon,outcome:value.outcome,plan};
   }
   function parsePayload(json) {
@@ -167,6 +191,13 @@
     const link=Object.assign(document.createElement('a'),{href:url,download:name});
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
+  $('#scope-resource-download').addEventListener('click',()=>{
+    const plan=enrich(sourcePlan());if(!plan)return;
+    const label=sectors[plan.sector].label;
+    const quote=['NORTHLINE / FICTIONAL PREPARATION NOTES',label,plan.caseTitle?'Scenario: '+plan.caseTitle:'Sector-level example','', 'Bring: '+plan.evidence,'Decision gate: '+plan.decision,'Keep out of scope: '+sectorGuides[plan.sector].boundary,'','A planning example, not client proof or a quotation.'].join('\n');
+    download(quote,'text/plain;charset=utf-8','northline-preparation-notes.txt');
+    scopeStatus.textContent='Preparation notes downloaded. Nothing was sent.';
+  });
   $('#draft-save').addEventListener('click',()=>{
     if(!readBrief().project&&!readBrief().outcome&&!attachedPlan){writeStatus('Add sample brief details before saving a draft.');return;}
     try{localStorage.setItem(draftKey,JSON.stringify(exportPayload()));writeStatus('Draft saved in this browser. Nothing was sent.');}
