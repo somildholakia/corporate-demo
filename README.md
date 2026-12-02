@@ -1,14 +1,9 @@
 # Northline® | Dyvona corporate demo
 
-A fictional operations advisory firm, designed as a client-facing example of a polished B2B corporate site. It includes keyboard-operable capabilities, case studies, a responsive navigation menu, and a browser-local project brief builder. Sample case studies are not claimed client outcomes. The brief builder does not transmit or persist user input.
+A fictional operations advisory firm and client-facing B2B site. Explore capabilities, search the scenario library, and move a sector from a case study into a scope planner. Compare formats, adjust an illustrative time range, check preparation, choose deliverables, then attach the plan to the sample brief.
 
-## Run
-```sh
-python3 -m http.server 4173 --directory public
-```
+The brief supports plain-text download, explicit local draft save/restore/delete, versioned JSON import/export, clipboard or manual-copy export, and a print/PDF layout. No form is transmitted, and the site only writes a draft to browser storage when you click **Save draft**. All case studies and estimates are fictional; they should not be treated as client outcomes, a quotation, or a delivery promise.
 
-Open http://localhost:4173. The site uses dependency-free HTML, CSS, JavaScript, and original SVG assets. Vercel serves `public/` directly; no backend, secret, or build is required. Before repurposing it as a real company site, replace all fictional copy and decide how to securely intake real enquiries.
+Run locally with `python3 -m http.server 4173 --directory public`, then visit http://localhost:4173. It uses dependency-free HTML, CSS, JavaScript, and original SVG assets. Vercel serves `public/` directly; no backend, secret, or install is required.
 
-## Verification
-
-The browser test checks responsive reflow, keyboard service selection, case-study modal dismissal, and the contents of the downloaded sample brief. The GitHub Actions browser job runs against the actual static files and uploads the desktop homepage as a workflow artifact.
+The Chromium test checks the desktop/mobile buyer journey, baseline interactions, local draft handling, exports, and print layout. GitHub Actions uploads an authentic desktop view. See [verification](docs/verification.md) for individual passes and evidence.
