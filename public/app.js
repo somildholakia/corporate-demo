@@ -55,6 +55,7 @@ filterCases();
 
 document.querySelectorAll('[data-case]').forEach((button) => button.addEventListener('click', () => {
   activeCase=button.dataset.case;
+  $('#case-brief').textContent='Start with this sample brief';$('#case-action-status').textContent='';
   const [title, ...parts] = caseStudies[activeCase];
   $('#case-title').textContent = title;
   $('#case-content').replaceChildren(...parts.flatMap((part, i) => [
@@ -66,8 +67,20 @@ document.querySelectorAll('[data-case]').forEach((button) => button.addEventList
 const nav = $('#nav');
 const toggle = $('.menutoggle');
 function setMenu(open) { nav.classList.toggle('open', open); toggle.setAttribute('aria-expanded', String(open)); }
-toggle.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'));
-nav.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+toggle.addEventListener('click', () => {
+  const open=toggle.getAttribute('aria-expanded')!=='true';
+  setMenu(open);if(open)nav.querySelector('a')?.focus({preventScroll:true});
+});
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',event=>{
+  const wasOpen=nav.classList.contains('open');setMenu(false);
+  if(!wasOpen)return;
+  const href=a.getAttribute('href'),section=$(href),heading=section?.querySelector('h2');
+  if(!heading)return;
+  event.preventDefault();
+  if(location.hash!==href)history.pushState(null,'',href);
+  heading.tabIndex=-1;heading.focus({preventScroll:true});section.scrollIntoView();
+}));
+document.addEventListener('click',event=>{if(nav.classList.contains('open')&&!nav.contains(event.target)&&!toggle.contains(event.target))setMenu(false);});
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); toggle.focus(); } });
 $('#fill-sample').addEventListener('click', () => {
   brief.elements.project.value = 'Regional launch';
@@ -89,7 +102,7 @@ function readBrief() {
 }
 function formatBrief({project,focus,horizon,outcome,plan}) {
   const lines=['NORTHLINE / DEMO PROJECT BRIEF','', 'Project: '+(project||'Not specified'), 'Focus: '+(focus||'Not selected'), 'Planning horizon: '+(horizon||'Not selected'), '', 'Desired outcome:', outcome||'Not specified'];
-  if(plan)lines.push('', 'Illustrative engagement:', plan.summary, 'Preparation: '+plan.preparation, 'Deliverables: '+(plan.outputs.join(', ')||'None selected'));
+  if(plan)lines.push('', 'Illustrative engagement:', plan.summary, 'Preparation: '+plan.preparation, 'Deliverables: '+(plan.outputs.join(', ')||'None selected'), 'Milestones:', ...plan.milestones.map(item=>item.range+' · '+item.label));
   lines.push('', 'Generated locally. Nothing was submitted.', '');
   return lines.join(String.fromCharCode(10));
 }

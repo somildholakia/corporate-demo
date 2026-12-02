@@ -28,3 +28,12 @@ The baseline capability tabs, case modals, horizon selection, plain-text downloa
 | 10. Frictionless copy | Added clipboard copy with focus/select fallback where permission is unavailable, a visible hero planner link, and retained minimal no-JS fallback. | Exercised clipboard outcome, regenerated and reviewed 1440×900 Chromium capture, and passed the complete desktop/mobile regression alongside the release byte check. |
 
 All examples and time bands are fictional; local drafts are optional and there is no real enquiry submission, data delivery or backend.
+
+## Editorial redesign and touch follow-up
+
+- Replaced the dark lime visual system and stacked-block motif with warm ivory, editorial serif display type, cobalt detail, and an original field-note diagram of an operations engagement. The screenshot is a 1440×900 Chromium render of the actual site.
+- Added illustrative milestones computed from the format and time band and carried into the printable/exportable brief. Verified Pilot and Rollout milestone text in saved brief previews.
+- Added session-only pin/compare for scope alternatives. Verified the pinned 8–10 week plan remains unchanged while the current estimate updates to 7–9 weeks; verified removal clears the comparison.
+- Added case-specific fictional sample briefs. Verified one-tap loading into a blank brief and a separate explicit confirmation before replacing populated fields. Saved drafts are not changed by this action.
+- Verified the responsive dashboard at 320px and 390px with touch emulation, including 44px targets, mobile nav entry and destination focus, safe width when the comparison table is open, and full sample-brief loading and replacement on a phone. The first 390px test showed native anchor navigation was overriding focus; the revised handoff preserves the section URL and focus together.
+- Re-ran the desktop regression for search, sectors, case dialogs, estimator, readiness, attachments, formats, local drafts, JSON validation, copy, and print/PDF.

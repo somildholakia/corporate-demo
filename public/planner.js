@@ -12,12 +12,23 @@
     pilot:{label:'Pilot',base:[4,6],outputs:['Pilot plan','Outcome scorecard','Operator playbook']},
     rollout:{label:'Rollout',base:[8,12],outputs:['Rollout plan','Training pack','Handover checklist']}
   };
+  const phases={
+    diagnostic:['Collect the baseline','Map the decision','Present the findings'],
+    pilot:['Agree the test design','Run the pilot','Review and choose'],
+    rollout:['Prepare the first wave','Roll out in waves','Transfer ownership']
+  };
+  const sampleBriefs={
+    manufacturing:{project:'Multi-site operating rhythm',format:'pilot',sites:'two',horizon:'90 days',outcome:'Pilot one daily review and compare escalation response times across facilities.'},
+    saas:{project:'Regional market entry',format:'diagnostic',sites:'one',horizon:'30 days',outcome:'Choose one buyer segment and compare candidate acquisition channels.'},
+    retail:{project:'One-visit returns',format:'pilot',sites:'two',horizon:'90 days',outcome:'Test one returns checklist and measure how often customers can resolve a return in one visit.'},
+    logistics:{project:'Dispatch exception queue',format:'rollout',sites:'many',horizon:'More than 90 days',outcome:'Move common exceptions to one queue and measure handoffs without clear ownership.'}
+  };
   const sites={one:{label:'one team or site',stretch:0},two:{label:'two or three teams or sites',stretch:1},many:{label:'four or more teams or sites',stretch:3}};
   const readiness={owner:'Assign a decision owner',baseline:'Gather baseline data',team:'Identify a pilot team'};
   const has=(object,key)=>typeof key==='string'&&Object.hasOwn(object,key);
   const selected=(name)=>[...form.querySelectorAll(`input[name="${name}"]:checked`)].map(input=>input.value);
   const writeStatus=message=>{briefStatus.textContent=message;};
-  let currentFormat='';
+  let currentFormat='', pinned=null, confirmCase='';
   function sourcePlan(){
     return {sector:form.elements.sector.value,format:form.elements.format.value,sites:form.elements.sites.value,ready:selected('ready'),deliverables:selected('deliverables')};
   }
@@ -28,11 +39,15 @@
     const deliverables=[...new Set(Array.isArray(plan.deliverables)?plan.deliverables.filter(item=>format.outputs.includes(item)):[])];
     const missing=Object.keys(readiness).filter(key=>!ready.includes(key));
     const extra=site.stretch+(missing.length>=2?1:0);
-    const range=`${format.base[0]+extra}–${format.base[1]+extra} weeks`;
+    const low=format.base[0]+extra,high=format.base[1]+extra;
+    const range=`${low}–${high} weeks`;
+    const one=Math.max(1,Math.round(low*.27)),two=Math.max(one+1,Math.min(high-1,Math.round(low*.7)));
+    const band=(start,end)=>start===end?'Week '+start:`Weeks ${start}–${end}`;
+    const milestones=phases[plan.format].map((label,index)=>({label,range:[band(1,one),band(one+1,two),band(two+1,high)][index]}));
     return {sector:plan.sector,format:plan.format,sites:plan.sites,ready,deliverables,range,outputs:deliverables,
       summary:`${sector.label} · ${format.label} · ${site.label} · ${range} (illustrative)`,
       preparation:missing.length?missing.map(key=>readiness[key]).join('; ')+'.':'Core prerequisites are in place.',
-      sectorAdvice:sector.next};
+      sectorAdvice:sector.next,milestones};
   }
   function renderScope() {
     const id=form.elements.format.value, choices=$('#scope-deliverables');
@@ -46,7 +61,33 @@
     const plan=enrich(sourcePlan());
     $('#scope-range').textContent=plan.range;
     $('#scope-advice').textContent=plan.sectorAdvice+' '+plan.preparation;
+    $('#scope-milestones').replaceChildren(...plan.milestones.map(({range,label})=>{
+      const li=document.createElement('li'),span=Object.assign(document.createElement('span'),{textContent:range});
+      li.append(span,' '+label);return li;
+    }));
+    comparePlans(plan);
   }
+  function comparePlans(current){
+    const region=$('#scope-compare'),grid=$('#scope-compare-grid');
+    region.hidden=!pinned;grid.replaceChildren();
+    if(!pinned)return;
+    for(const [label,plan] of [['Current plan',current],['Pinned alternative',pinned]]){
+      const card=document.createElement('article');
+      card.append(Object.assign(document.createElement('h4'),{textContent:label}),
+        Object.assign(document.createElement('p'),{textContent:plan.summary}),
+        Object.assign(document.createElement('p'),{textContent:plan.preparation}),
+        Object.assign(document.createElement('p'),{textContent:'Deliverables: '+(plan.outputs.join(', ')||'None selected')}));
+      grid.append(card);
+    }
+  }
+  $('#scope-pin').addEventListener('click',()=>{
+    pinned=enrich(sourcePlan());comparePlans(pinned);
+    scopeStatus.textContent='Alternative pinned for this visit. Change the current plan to compare.';
+  });
+  $('#scope-unpin').addEventListener('click',()=>{
+    pinned=null;comparePlans(enrich(sourcePlan()));
+    scopeStatus.textContent='Pinned alternative removed.';$('#scope-pin').focus({preventScroll:true});
+  });
   const attached=$('#attached-plan');
   function showPlan(plan){
     attachedPlan=plan;
@@ -76,6 +117,25 @@
     form.elements.sector.value=activeCase;
     renderScope();dialog.close();
     requestAnimationFrame(()=>{form.elements.sector.focus({preventScroll:true});$('#planner').scrollIntoView();});
+  });
+  dialog.addEventListener('close',()=>{confirmCase='';});
+  $('#case-brief').addEventListener('click',()=>{
+    const preset=sampleBriefs[activeCase];
+    if(!preset)return;
+    if((readBrief().project||readBrief().outcome||attachedPlan)&&confirmCase!==activeCase){
+      confirmCase=activeCase;
+      $('#case-brief').textContent='Replace current brief with sample';
+      $('#case-action-status').textContent='This replaces the fields you are editing, but does not change a saved draft.';
+      return;
+    }
+    brief.elements.project.value=preset.project;
+    brief.elements.focus.value=sectors[activeCase].focus;
+    brief.elements.horizon.value=preset.horizon;
+    brief.elements.outcome.value=preset.outcome;
+    showPlan(enrich({sector:activeCase,format:preset.format,sites:preset.sites,ready:[],deliverables:formats[preset.format].outputs}));
+    $('#brief-preview').open=true;
+    writeStatus('Fictional sample loaded. Change any field before exporting.');
+    dialog.close();requestAnimationFrame(()=>{brief.elements.project.focus({preventScroll:true});$('#contact').scrollIntoView();});
   });
   $('#fill-sample').addEventListener('click',()=>showPlan(null));
   function exportPayload(){

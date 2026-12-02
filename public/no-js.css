@@ -1,3 +1,2 @@
-@media(max-width:760px){.header{height:auto;min-height:65px;flex-wrap:wrap;padding:.7rem 0}.header nav{display:flex;position:static;flex-wrap:wrap;width:100%;gap:.75rem;padding:0;border:0}.menutoggle{display:none}}
-#brief,.link-button,.tabs button:not([aria-selected=true]){display:none}
-.interactive,.case-filters,.case-results{display:none}
+@media(max-width:760px){.header{grid-template-columns:1fr auto;padding:.55rem 0}.header nav{display:flex;position:static;grid-column:1/-1;grid-row:2;flex-wrap:wrap;gap:.6rem;padding:0;border:0}.header .menutoggle{display:none}}
+#brief,.link-button,.tabs button:not([aria-selected=true]),.interactive,.case-filters,.case-results{display:none}
