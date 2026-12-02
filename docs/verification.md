@@ -56,3 +56,9 @@ The ivory/ink/cobalt homepage, diagram, type hierarchy, and visuals remain uncha
 | 10. Compatibility | Adding a scenario ID could break earlier v2 drafts or attach the wrong sector after an import. Validated optional IDs against allowed case/sector pairs, preserving v2. | Downloaded v2 JSON contains the scenario; a legacy export and mismatched case each import safely without an unrelated scenario. |
 | 11. Privacy and performance | More content cannot add trackers, form targets or implicit saves. Kept the static architecture and indexed each case only once. | No external-origin requests, writes, page errors, or unsaved local draft; 68,943 raw static bytes (22,310 gzip bytes across seven files). |
 | 12. Phone and fallback | The extra fields could make the filter row overflow. The same editorial tokens now use one- and two-column phone filter layouts. | 320/390px reflow and tap, 44px close control, focus continuity, and nine static no-JavaScript cards; original print/PDF, drafts and downloads pass. |
+
+## Product-led portfolio visual follow-up
+
+Refined the ivory editorial page into a calm ink-and-teal product presentation with modern sans typography, unified focus and sizing, and one useful engagement workspace as the hero focal point. The original field-note diagram remains, recolored to the new family. The workspace format buttons operate the actual engagement planner: choosing Pilot changes the same format and estimate used in the full planner; later changes to scope and industry are reflected back in the workspace. The illustrative label and static sample remain when JavaScript is unavailable.
+
+Verified real desktop and 320px/390px Chromium touch interaction, 44px first-screen controls, two-way shared planner state, nine case scenarios, local draft and import/export, and print. The original twelve proof checks still pass unchanged. There are no new requests to external origins, background animations or intake endpoints.

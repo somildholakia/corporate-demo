@@ -74,6 +74,9 @@
     }
     const plan=enrich(sourcePlan());
     $('#scope-range').textContent=plan.range;
+    $('#hero-band').textContent=plan.range;
+    $('#hero-context').textContent=sectors[plan.sector].label+' · '+formats[id].label;
+    document.querySelectorAll('[data-preview-format]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.previewFormat===id)));
     $('#scope-advice').textContent=plan.sectorAdvice+' '+plan.preparation;
     const context=$('#scope-case-context');
     context.hidden=!plan.caseTitle;
@@ -237,5 +240,11 @@
       writeStatus('Clipboard unavailable. Select and copy the brief below.');
     }
   });
+  document.querySelectorAll('[data-preview-format]').forEach(button=>button.addEventListener('click',()=>{
+    const choice=button.dataset.previewFormat;
+    if(!has(formats,choice))return;
+    form.elements.format.value=choice;
+    renderScope();
+  }));
   renderScope();
 })();

@@ -32,9 +32,15 @@ const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/cs
   await page.locator('.art-frame img').evaluate(image=>image.decode());
   assert.match(await page.title(),/Northline/);
   await page.getByRole('heading',{name:'Change, made workable.'}).waitFor();
-  assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(251, 248, 240)');
+  assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(247, 250, 251)');
   assert.equal(await page.locator('.art-frame img').evaluate(el=>el.complete && el.naturalWidth > 0),true);
   if(process.env.SCREENSHOT_PATH) await page.screenshot({path:process.env.SCREENSHOT_PATH,type:'jpeg',quality:84});
+  const preview=page.getByRole('group',{name:'Select an illustrative format'});
+  await preview.getByRole('button',{name:'Pilot'}).click();
+  assert.equal(await page.getByLabel('Engagement format',{exact:true}).inputValue(),'pilot');
+  assert.equal(await page.locator('#hero-band').textContent(),'5–7 weeks');
+  await preview.getByRole('button',{name:'Diagnostic'}).click();
+  assert.equal(await page.locator('#scope-range').textContent(),'3–4 weeks');
   await page.getByRole('tab',{name:/Strategy/}).focus();
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.getByRole('tab',{selected:true}).getAttribute('id'),'tab-operations');
@@ -203,6 +209,10 @@ const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/cs
   const mobile = await browser.newPage({...net,viewport:{width:320,height:844},isMobile:true,hasTouch:true});
   await mobile.goto(url,gotoOptions);
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+  const modes320=mobile.getByRole('group',{name:'Select an illustrative format'});
+  assert.equal(await modes320.getByRole('button',{name:'Rollout'}).evaluate(el=>el.getBoundingClientRect().height>=44&&el.getBoundingClientRect().bottom<innerHeight),true);
+  await modes320.getByRole('button',{name:'Rollout'}).tap();
+  assert.match(await mobile.locator('#hero-band').textContent(),/9–13 weeks/);
   await mobile.getByText('Compare engagement formats',{exact:true}).click();
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
   assert.equal(await mobile.getByRole('region',{name:'Engagement format comparison'}).evaluate(el=>el.scrollWidth>el.clientWidth),true);
@@ -213,6 +223,9 @@ const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/cs
   const phone=await browser.newPage({...net,viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   await phone.goto(url,gotoOptions);
   assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  if(process.env.PHONE_SCREENSHOT_PATH)await phone.screenshot({path:process.env.PHONE_SCREENSHOT_PATH,type:'jpeg',quality:84});
+  await phone.getByRole('group',{name:'Select an illustrative format'}).getByRole('button',{name:'Pilot'}).tap();
+  assert.equal(await phone.locator('#hero-context').textContent(),'Manufacturing · Pilot');
   assert.equal(await phone.getByRole('button',{name:'Menu'}).evaluate(el=>el.getBoundingClientRect().height>=44),true);
   await phone.getByRole('button',{name:'Menu'}).tap();
   const nav=phone.getByRole('navigation',{name:'Main'});
