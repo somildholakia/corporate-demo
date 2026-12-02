@@ -1,0 +1,32 @@
+name: Browser QA and portfolio capture
+on:
+  push:
+    branches: [main]
+    paths: ['public/**', 'test/**', '.github/workflows/browser.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - name: Test desktop and mobile interactions and capture the real page
+        env:
+          SCREENSHOT_PATH: docs/northline-desktop.jpg
+        run: |
+          mkdir -p docs
+          node test/browser.spec.cjs
+      - name: Save verified capture
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/northline-desktop.jpg
+          git diff --cached --quiet || git commit -m 'Add verified Northline desktop capture'
+          git push
