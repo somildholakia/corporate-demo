@@ -27,7 +27,7 @@ tabs.forEach((tab, index) => {
   });
 });
 const brief = $('#brief');
-$('#service-contact').addEventListener('click', () => { brief.elements.focus.value = offerings[activeService].kicker; });
+$('#service-contact').addEventListener('click', () => { brief.elements.focus.value = offerings[activeService].kicker; updatePreview(); });
 const caseStudies = {
   manufacturing: ['One operating rhythm for a multi-site business.', 'A fictional manufacturer managed production at three sites, each with a different way of escalating issues and reporting performance.', 'Map the differences, pilot a single daily review at one site, then give all three teams the same handoff checklist.', 'Compare escalation response times and missed handoffs before and after the pilot.'],
   saas: ['A sharper go-to-market plan for a new region.', 'A fictional software team had a broad prospect list, but no clear criteria for choosing a market or defining a qualified opportunity.', 'Interview prospects, select one segment, and build a six-week pilot with a defined buyer and outreach message.', 'Compare qualified conversations and next-step conversion across the pilot channels.']
@@ -51,15 +51,31 @@ document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && 
 $('#fill-sample').addEventListener('click', () => {
   brief.elements.project.value = 'Regional launch';
   brief.elements.focus.value = 'Strategy & growth';
+  brief.elements.horizon.value = '90 days';
   brief.elements.outcome.value = 'Agree on one target segment and decide which channels to pilot in the first six weeks.';
+  $('#brief-preview').open = true;
+  updatePreview();
   $('#brief-status').textContent = 'Sample information filled in. Edit any field or download the brief.';
 });
+const validFocus = new Set(Object.values(offerings).map(item=>item.kicker));
+const validHorizons = new Set(['30 days','90 days','More than 90 days']);
+function readBrief() {
+  const data = new FormData(brief);
+  const text = (key, limit) => String(data.get(key) ?? '').trim().slice(0, limit);
+  const focus = text('focus', 60), horizon = text('horizon', 30);
+  return { project:text('project', 90), focus:validFocus.has(focus)?focus:'', horizon:validHorizons.has(horizon)?horizon:'', outcome:text('outcome', 700) };
+}
+function formatBrief({project,focus,horizon,outcome}) {
+  return `NORTHLINE / DEMO PROJECT BRIEF\n\nProject: ${project || 'Not specified'}\nFocus: ${focus || 'Not selected'}\nPlanning horizon: ${horizon || 'Not selected'}\n\nDesired outcome:\n${outcome || 'Not specified'}\n\nGenerated locally. Nothing was submitted.\n`;
+}
+function updatePreview() { $('#brief-text').textContent = formatBrief(readBrief()); }
+brief.addEventListener('input', () => { updatePreview(); $('#brief-status').textContent = ''; });
+updatePreview();
 brief.addEventListener('submit', (event) => {
   event.preventDefault();
-  const data = new FormData(brief);
-  const project = String(data.get('project')).trim(), focus = String(data.get('focus')).trim(), outcome = String(data.get('outcome')).trim();
-  if (!project || !focus || !outcome) { $('#brief-status').textContent = 'Enter a project name, focus area, and desired outcome.'; return; }
-  const file = new Blob([`NORTHLINE / DEMO PROJECT BRIEF\n\nProject: ${project}\nFocus: ${focus}\n\nDesired outcome:\n${outcome}\n\nGenerated locally. Nothing was submitted.\n`], {type:'text/plain;charset=utf-8'});
+  const value = readBrief();
+  if (!value.project || !value.focus || !value.outcome || !value.horizon) { $('#brief-status').textContent = 'Enter a project name, focus area, desired outcome, and planning horizon.'; return; }
+  const file = new Blob([formatBrief(value)], {type:'text/plain;charset=utf-8'});
   const url = URL.createObjectURL(file);
   const link = Object.assign(document.createElement('a'), {href:url, download:'northline-project-brief.txt'});
   document.body.append(link); link.click(); link.remove();

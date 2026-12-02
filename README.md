@@ -11,4 +11,4 @@ Open http://localhost:4173. The site uses dependency-free HTML, CSS, JavaScript,
 
 ## Verification
 
-The browser test checks responsive reflow, keyboard service selection, case-study modal dismissal, and the contents of the downloaded sample brief. The GitHub Actions browser job runs against the actual static files and captures the desktop homepage under `docs/`.
+The browser test checks responsive reflow, keyboard service selection, case-study modal dismissal, and the contents of the downloaded sample brief. The GitHub Actions browser job runs against the actual static files and uploads the desktop homepage as a workflow artifact.
